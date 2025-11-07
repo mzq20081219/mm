@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S7-1200 PLC硬件认知与基础网络连接实训</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background-color: #f0f5ff;
+            color: #333;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        header h1 {
+            margin-bottom: 10px;
+        }
+        
+        .main-content {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .toolbox {
+            flex: 1;
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .toolbox h2 {
+            color: #2a5298;
+            border-bottom: 2px solid #f0f5ff;
+            padding-bottom: 10px;
+        }
+        
+        .workbench {
+            flex: 3;
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            min-height: 600px;
+            position: relative;
+            overflow: hidden;
+            background-image: linear-gradient(rgba(240, 245, 255, 0.8), rgba(240, 245, 255, 0.8)), 
+                              repeating-linear-gradient(0deg, transparent, transparent 19px, #e0e7ff 20px),
+                              repeating-linear-gradient(90deg, transparent, transparent 19px, #e0e7ff 20px);
+        }
+        
+        .control-panel {
+            flex: 1;
+            background-color: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .control-panel h2 {
+            color: #2a5298;
+            border-bottom: 2px solid #f0f5ff;
+            padding-bottom: 10px;
+        }
+        
+        .device {
+            background-color: #e6f0ff;
+            border: 2px solid #2a5298;
+            border-radius: 8px;
+            padding: 10px;
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            transition: box-shadow 0.3s;
+            z-index: 20;
+        }
+        
+        .device:hover {
+            box-shadow: 0 0 10px rgba(42, 82, 152, 0.5);
+        }
+        
+        .device h3 {
+            color: #2a5298;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .port-container {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+        
+        .port {
+            width: 25px;
+            height: 15px;
+            border-radius: 3px;
+            background-color: #2a5298;
+            margin: 5px;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+        }
+        
+        .port::after {
+            content: attr(data-port);
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0,0,0,0.7);
+            color: white;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .port:hover::after {
+            opacity: 1;
+        }
+        
+        .port.power {
+            background-color: #ff6b6b;
+        }
+        
+        .port.network {
+            background-color: #4ecdc4;
+        }
+        
+        .port.selected {
+            box-shadow: 0 0 0 3px yellow;
+        }
+        
+        .port.connected {
+            background-color: #4caf50;
+        }
+        
+        .port.highlight {
+            box-shadow: 0 0 0 3px #ffeb3b;
+        }
+        
+        .tool {
+            background-color: #e6f0ff;
+            border: 2px solid #2a5298;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .tool:hover {
+            background-color: #d1e3ff;
+            transform: translateY(-2px);
+        }
+        
+        .tool.selected {
+            background-color: #2a5298;
+            color: white;
+        }
+        
+        .cable {
+            position: absolute;
+            background-color: #333;
+            height: 6px;
+            border-radius: 3px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .cable.network {
+            background-color: #4ecdc4;
+        }
+        
+        .cable.power {
+            background-color: #ff6b6b;
+        }
+        
+        .cable-end {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: #333;
+            border-radius: 50%;
+            z-index: 15;
+            cursor: pointer;
+        }
+        
+        .cable-end.network {
+            background-color: #4ecdc4;
+        }
+        
+        .cable-end.power {
+            background-color: #ff6b6b;
+        }
+        
+        .cable-end.connected {
+            background-color: #4caf50;
+        }
+        
+        .switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background-color: #ccc;
+            border-radius: 15px;
+            margin: 10px auto;
+            cursor: pointer;
+        }
+        
+        .switch::after {
+            content: '';
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            background-color: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+        }
+        
+        .switch.on {
+            background-color: #4ecdc4;
+        }
+        
+        .switch.on::after {
+            transform: translateX(30px);
+        }
+        
+        .status-light {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background-color: #ccc;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .status-light.on {
+            background-color: #4ecdc4;
+            box-shadow: 0 0 10px #4ecdc4;
+        }
+        
+        .button {
+            background-color: #2a5298;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .button:hover {
+            background-color: #1e3c72;
+        }
+        
+        .terminal {
+            background-color: #1e1e1e;
+            color: #4ecdc4;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        
+        .terminal-line {
+            margin-bottom: 5px;
+        }
+        
+        .config-panel {
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        
+        .config-row {
+            display: flex;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        
+        .config-label {
+            width: 120px;
+        }
+        
+        .config-input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background-color: #e0e7ff;
+            border-radius: 5px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background-color: #4ecdc4;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .step {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+            cursor: pointer;
+        }
+        
+        .step.active {
+            background-color: #e6f0ff;
+            border-left: 4px solid #2a5298;
+        }
+        
+        .step.completed {
+            background-color: #e6f7e9;
+            border-left: 4px solid #4caf50;
+        }
+        
+        .completion-message {
+            text-align: center;
+            padding: 20px;
+            background-color: #e6f7e9;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .delete-hint {
+            position: absolute;
+            background-color: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        /* 硬件认知样式 */
+        .hardware-cognition {
+            display: flex;
+            height: 100%;
+        }
+        
+        .device-images {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-right: 20px;
+            border-right: 2px solid #e0e7ff;
+        }
+        
+        .device-descriptions {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-left: 20px;
+        }
+        
+        .device-item {
+            background-color: #e6f0ff;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .device-item:hover {
+            background-color: #d1e3ff;
+        }
+        
+        .device-item.selected {
+            background-color: #2a5298;
+            color: white;
+        }
+        
+        .device-item.connected {
+            background-color: #4caf50;
+            color: white;
+        }
+        
+        .connection-line {
+            position: absolute;
+            background-color: #2a5298;
+            height: 3px;
+            z-index: 5;
+            pointer-events: none;
+        }
+        
+        /* 网络规划样式 */
+        .network-topology {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .topology-diagram {
+            flex: 1;
+            position: relative;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .topology-node {
+            position: absolute;
+            background-color: #e6f0ff;
+            border: 2px solid #2a5298;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+        }
+        
+        .topology-node.selected {
+            background-color: #2a5298;
+            color: white;
+        }
+        
+        .step-submit {
+            margin-top: 15px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>S7-1200 PLC硬件认知与基础网络物理连接</h1>
+            <p>子任务一：硬件认知与基础网络物理连接</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="toolbox">
+                <h2>任务步骤</h2>
+                <div class="step active" id="step1" data-step="1">1. 硬件清点与认知</div>
+                <div class="step" id="step2" data-step="2">2. 网络规划</div>
+                <div class="step" id="step3" data-step="3">3. 物理连接</div>
+                <div class="step" id="step4" data-step="4">4. 连接验证</div>
+                
+                <div class="progress-bar">
+                    <div class="progress" id="progress"></div>
+                </div>
+                
+                <div id="physical-tools" class="hidden">
+                    <h2>工具箱</h2>
+                    <div class="tool" id="cable-tool">网线</div>
+                    <div class="tool" id="power-cable-tool">电源线</div>
+                    <div class="tool" id="delete-tool">删除工具</div>
+                </div>
+            </div>
+            
+            <div class="workbench" id="workbench">
+                <!-- 硬件认知内容 -->
+                <div id="hardware-cognition" class="hardware-cognition">
+                    <div class="device-images">
+                        <div class="device-item" data-device="pc">PC/编程设备</div>
+                        <div class="device-item" data-device="plc1">PLC-1 (主站)</div>
+                        <div class="device-item" data-device="plc2">PLC-2 (从站)</div>
+                        <div class="device-item" data-device="switch">工业交换机</div>
+                        <div class="device-item" data-device="power-supply">24V直流电源</div>
+                    </div>
+                    <div class="device-descriptions">
+                        <div class="device-item" data-description="pc">用于编程和监控PLC的设备，通常配备有以太网接口</div>
+                        <div class="device-item" data-description="plc1">西门子S7-1200系列PLC，作为网络中的主站设备</div>
+                        <div class="device-item" data-description="plc2">西门子S7-1200系列PLC，作为网络中的从站设备</div>
+                        <div class="device-item" data-description="switch">工业级交换机，用于组建星型拓扑的工业以太网</div>
+                        <div class="device-item" data-description="power-supply">为PLC和交换机提供24V直流电源</div>
+                    </div>
+                </div>
+                
+                <!-- 网络规划内容 -->
+                <div id="network-planning" class="network-topology hidden">
+                    <h3>星型网络拓扑图</h3>
+                    <div class="topology-diagram" id="topology-diagram">
+                        <!-- 拓扑图将通过JavaScript动态生成 -->
+                    </div>
+                    <button class="button step-submit" id="submit-network-planning">提交网络规划</button>
+                </div>
+                
+                <!-- 物理连接内容 -->
+                <div id="physical-connection" class="hidden">
+                    <!-- 设备将通过JavaScript动态添加 -->
+                </div>
+                
+                <!-- 连接验证内容 -->
+                <div id="connection-verification" class="hidden">
+                    <h3>连接验证</h3>
+                    <p>请检查所有设备连接是否正确，然后进行Ping测试验证网络连通性。</p>
+                    <div class="config-panel">
+                        <h3>IP地址配置</h3>
+                        <div class="config-row">
+                            <div class="config-label">PC/编程设备:</div>
+                            <input type="text" class="config-input" id="pc-ip" value="192.168.0.100">
+                        </div>
+                        <div class="config-row">
+                            <div class="config-label">PLC-1 (主站):</div>
+                            <input type="text" class="config-input" id="plc1-ip" value="192.168.0.1">
+                        </div>
+                        <div class="config-row">
+                            <div class="config-label">PLC-2 (从站):</div>
+                            <input type="text" class="config-input" id="plc2-ip" value="192.168.0.2">
+                        </div>
+                        <button class="button" id="apply-ip">应用IP配置</button>
+                    </div>
+                    
+                    <div class="config-panel">
+                        <h3>电源控制</h3>
+                        <div class="config-row">
+                            <div class="config-label">系统电源:</div>
+                            <div class="switch" id="power-switch"></div>
+                            <span id="power-status">关闭</span>
+                        </div>
+                    </div>
+                    
+                    <div class="config-panel">
+                        <h3>Ping测试</h3>
+                        <div class="config-row">
+                            <div class="config-label">目标IP:</div>
+                            <input type="text" class="config-input" id="ping-target" value="192.168.0.1">
+                        </div>
+                        <button class="button" id="ping-button">执行Ping测试</button>
+                        
+                        <div class="terminal" id="terminal">
+                            <div class="terminal-line">命令提示符 - 输入ping命令测试网络连接</div>
+                        </div>
+                    </div>
+                    
+                    <button class="button step-submit" id="submit-verification">提交验证结果</button>
+                </div>
+            </div>
+            
+            <div class="control-panel">
+                <h2>控制面板</h2>
+                
+                <div class="config-panel" id="step1-controls">
+                    <h3>硬件认知</h3>
+                    <p>请将左侧的设备与右侧的正确描述进行连线。</p>
+                    <p>连线方法：先点击设备，再点击对应的描述。</p>
+                    <button class="button step-submit" id="submit-hardware-cognition">提交认知结果</button>
+                </div>
+                
+                <div class="config-panel hidden" id="step3-controls">
+                    <h3>物理连接状态</h3>
+                    <div id="connection-status">
+                        <p>等待连接设备...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="completion-message" id="completion-message">
+            <h2>任务完成！</h2>
+            <p>恭喜你成功完成了S7-1200 PLC硬件认知与基础网络物理连接任务！</p>
+            <p>你已经掌握了硬件识别、网络规划、物理连接和网络验证的核心技能。</p>
+        </div>
+    </div>
+
+    <script>
+        // 设备数据
+        const devices = [
+            { 
+                id: 'pc', 
+                name: 'PC/编程设备', 
+                type: 'pc', 
+                x: 50, 
+                y: 50, 
+                ports: [
+                    { type: 'network', id: 'eth0', name: '以太网口' }
+                ] 
+            },
+            { 
+                id: 'plc1', 
+                name: 'PLC-1 (主站)', 
+                type: 'plc', 
+                x: 300, 
+                y: 50, 
+                ports: [
+                    { type: 'network', id: 'pn1', name: 'PN口' },
+                    { type: 'power', id: 'power1+', name: '电源+' },
+                    { type: 'power', id: 'power1-', name: '电源-' }
+                ] 
+            },
+            { 
+                id: 'plc2', 
+                name: 'PLC-2 (从站)', 
+                type: 'plc', 
+                x: 550, 
+                y: 50, 
+                ports: [
+                    { type: 'network', id: 'pn2', name: 'PN口' },
+                    { type: 'power', id: 'power2+', name: '电源+' },
+                    { type: 'power', id: 'power2-', name: '电源-' }
+                ] 
+            },
+            { 
+                id: 'switch', 
+                name: '工业交换机', 
+                type: 'switch', 
+                x: 300, 
+                y: 300, 
+                ports: [
+                    { type: 'network', id: 'port1', name: '端口1' },
+                    { type: 'network', id: 'port2', name: '端口2' },
+                    { type: 'network', id: 'port3', name: '端口3' },
+                    { type: 'power', id: 'power+', name: '电源+' },
+                    { type: 'power', id: 'power-', name: '电源-' }
+                ] 
+            },
+            { 
+                id: 'power-supply', 
+                name: '24V直流电源', 
+                type: 'power', 
+                x: 50, 
+                y: 300, 
+                ports: [
+                    { type: 'power', id: 'out+', name: '输出+' },
+                    { type: 'power', id: 'out-', name: '输出-' }
+                ] 
+            }
+        ];
+
+        // 全局变量
+        let selectedTool = null;
+        let cables = [];
+        let powerOn = false;
+        let currentStep = 1;
+        let connectedDevices = {
+            'pc': { network: null, power: null },
+            'plc1': { network: null, power: null },
+            'plc2': { network: null, power: null },
+            'switch': { network: [], power: null },
+            'power-supply': { network: null, power: [] }
+        };
+        let draggingCableEnd = null;
+        let currentCable = null;
+        let deleteMode = false;
+        
+        // 硬件认知相关变量
+        let hardwareConnections = [];
+        let selectedHardwareItem = null;
+        
+        // 网络规划相关变量
+        let networkConnections = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSteps();
+            setupEventListeners();
+            updateProgress();
+        });
+
+        // 初始化步骤
+        function initializeSteps() {
+            showStep(1);
+        }
+
+        // 显示特定步骤
+        function showStep(stepNumber) {
+            // 隐藏所有步骤内容
+            document.getElementById('hardware-cognition').classList.add('hidden');
+            document.getElementById('network-planning').classList.add('hidden');
+            document.getElementById('physical-connection').classList.add('hidden');
+            document.getElementById('connection-verification').classList.add('hidden');
+            
+            // 隐藏所有控制面板
+            document.getElementById('step1-controls').classList.add('hidden');
+            document.getElementById('step3-controls').classList.add('hidden');
+            
+            // 隐藏工具箱
+            document.getElementById('physical-tools').classList.add('hidden');
+            
+            // 显示当前步骤内容
+            switch(stepNumber) {
+                case 1:
+                    document.getElementById('hardware-cognition').classList.remove('hidden');
+                    document.getElementById('step1-controls').classList.remove('hidden');
+                    break;
+                case 2:
+                    document.getElementById('network-planning').classList.remove('hidden');
+                    initializeNetworkPlanning();
+                    break;
+                case 3:
+                    document.getElementById('physical-connection').classList.remove('hidden');
+                    document.getElementById('step3-controls').classList.remove('hidden');
+                    document.getElementById('physical-tools').classList.remove('hidden');
+                    initializePhysicalConnection();
+                    break;
+                case 4:
+                    document.getElementById('connection-verification').classList.remove('hidden');
+                    break;
+            }
+            
+            // 更新步骤状态
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+                if (parseInt(step.getAttribute('data-step')) === stepNumber) {
+                    step.classList.add('active');
+                }
+            });
+            
+            currentStep = stepNumber;
+            updateProgress();
+        }
+
+        // 初始化硬件认知
+        function initializeHardwareCognition() {
+            // 添加连线事件监听
+            document.querySelectorAll('.device-item[data-device]').forEach(item => {
+                item.addEventListener('click', handleHardwareSelection);
+            });
+            
+            document.querySelectorAll('.device-item[data-description]').forEach(item => {
+                item.addEventListener('click', handleDescriptionSelection);
+            });
+        }
+
+        // 处理硬件选择
+        function handleHardwareSelection(e) {
+            const device = e.target.getAttribute('data-device');
+            
+            if (selectedHardwareItem) {
+                // 如果已经选择了描述，创建连接
+                if (selectedHardwareItem.type === 'description') {
+                    createHardwareConnection(device, selectedHardwareItem.value);
+                }
+                selectedHardwareItem = null;
+                document.querySelectorAll('.device-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+            } else {
+                // 选择硬件
+                selectedHardwareItem = { type: 'device', value: device };
+                document.querySelectorAll('.device-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+                e.target.classList.add('selected');
+            }
+        }
+
+        // 处理描述选择
+        function handleDescriptionSelection(e) {
+            const description = e.target.getAttribute('data-description');
+            
+            if (selectedHardwareItem) {
+                // 如果已经选择了硬件，创建连接
+                if (selectedHardwareItem.type === 'device') {
+                    createHardwareConnection(selectedHardwareItem.value, description);
+                }
+                selectedHardwareItem = null;
+                document.querySelectorAll('.device-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+            } else {
+                // 选择描述
+                selectedHardwareItem = { type: 'description', value: description };
+                document.querySelectorAll('.device-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+                e.target.classList.add('selected');
+            }
+        }
+
+        // 创建硬件连接
+        function createHardwareConnection(device, description) {
+            // 检查连接是否正确
+            const isCorrect = device === description;
+            
+            // 添加连接线
+            const deviceElement = document.querySelector(`.device-item[data-device="${device}"]`);
+            const descriptionElement = document.querySelector(`.device-item[data-description="${description}"]`);
+            
+            if (deviceElement && descriptionElement) {
+                const lineId = `line-${device}-${description}`;
+                
+                // 计算位置
+                const deviceRect = deviceElement.getBoundingClientRect();
+                const descriptionRect = descriptionElement.getBoundingClientRect();
+                const workbenchRect = document.getElementById('workbench').getBoundingClientRect();
+                
+                const startX = deviceRect.right - workbenchRect.left;
+                const startY = deviceRect.top + deviceRect.height/2 - workbenchRect.top;
+                const endX = descriptionRect.left - workbenchRect.left;
+                const endY = descriptionRect.top + descriptionRect.height/2 - workbenchRect.top;
+                
+                // 创建连线
+                const line = document.createElement('div');
+                line.id = lineId;
+                line.className = 'connection-line';
+                line.style.left = startX + 'px';
+                line.style.top = startY + 'px';
+                line.style.width = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2)) + 'px';
+                line.style.transform = `rotate(${Math.atan2(endY - startY, endX - startX)}rad)`;
+                line.style.transformOrigin = '0 0';
+                
+                if (isCorrect) {
+                    line.style.backgroundColor = '#4caf50';
+                } else {
+                    line.style.backgroundColor = '#ff6b6b';
+                }
+                
+                document.getElementById('hardware-cognition').appendChild(line);
+                
+                // 保存连接
+                hardwareConnections.push({
+                    device: device,
+                    description: description,
+                    isCorrect: isCorrect,
+                    element: line
+                });
+                
+                // 更新元素状态
+                if (isCorrect) {
+                    deviceElement.classList.add('connected');
+                    descriptionElement.classList.add('connected');
+                }
+            }
+        }
+
+        // 初始化网络规划
+        function initializeNetworkPlanning() {
+            const topologyDiagram = document.getElementById('topology-diagram');
+            topologyDiagram.innerHTML = '';
+            
+            // 创建网络拓扑节点
+            const nodes = [
+                { id: 'switch', name: '交换机', x: '50%', y: '50%', type: 'center' },
+                { id: 'pc', name: 'PC', x: '20%', y: '20%', type: 'peripheral' },
+                { id: 'plc1', name: 'PLC-1', x: '80%', y: '20%', type: 'peripheral' },
+                { id: 'plc2', name: 'PLC-2', x: '50%', y: '80%', type: 'peripheral' }
+            ];
+            
+            nodes.forEach(node => {
+                const nodeElement = document.createElement('div');
+                nodeElement.className = 'topology-node';
+                nodeElement.id = `topology-${node.id}`;
+                nodeElement.textContent = node.name;
+                nodeElement.style.left = node.x;
+                nodeElement.style.top = node.y;
+                
+                topologyDiagram.appendChild(nodeElement);
+            });
+            
+            // 初始化网络连接
+            networkConnections = [];
+        }
+
+        // 初始化物理连接
+        function initializePhysicalConnection() {
+            const physicalConnection = document.getElementById('physical-connection');
+            physicalConnection.innerHTML = '';
+            
+            devices.forEach(device => {
+                const deviceElement = document.createElement('div');
+                deviceElement.className = 'device';
+                deviceElement.id = device.id;
+                deviceElement.style.left = device.x + 'px';
+                deviceElement.style.top = device.y + 'px';
+                deviceElement.innerHTML = `
+                    <h3>${device.name}</h3>
+                    <div class="port-container">
+                        ${device.ports.map(port => `
+                            <div class="port ${port.type}" data-device="${device.id}" data-port="${port.id}" data-port-type="${port.type}" data-port-name="${port.name}"></div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                // 使设备可拖动
+                makeDraggable(deviceElement);
+                
+                physicalConnection.appendChild(deviceElement);
+            });
+            
+            // 重置连接状态
+            cables = [];
+            connectedDevices = {
+                'pc': { network: null, power: null },
+                'plc1': { network: null, power: null },
+                'plc2': { network: null, power: null },
+                'switch': { network: [], power: null },
+                'power-supply': { network: null, power: [] }
+            };
+            powerOn = false;
+            updateConnectionStatus();
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 步骤点击事件
+            document.querySelectorAll('.step').forEach(step => {
+                step.addEventListener('click', function() {
+                    const stepNumber = parseInt(this.getAttribute('data-step'));
+                    if (stepNumber <= currentStep) {
+                        showStep(stepNumber);
+                    }
+                });
+            });
+            
+            // 工具选择
+            document.getElementById('cable-tool').addEventListener('click', function() {
+                selectTool('cable');
+                // 自动放置一根网线到工作台中央
+                if (currentStep === 3) {
+                    autoPlaceCable('network');
+                }
+            });
+            
+            document.getElementById('power-cable-tool').addEventListener('click', function() {
+                selectTool('power-cable');
+                // 自动放置一根电源线到工作台中央
+                if (currentStep === 3) {
+                    autoPlaceCable('power');
+                }
+            });
+            
+            document.getElementById('delete-tool').addEventListener('click', function() {
+                selectTool('delete');
+            });
+            
+            // 电源开关
+            document.getElementById('power-switch').addEventListener('click', function() {
+                togglePower();
+            });
+            
+            // IP配置应用
+            document.getElementById('apply-ip').addEventListener('click', function() {
+                applyIPConfig();
+            });
+            
+            // Ping测试
+            document.getElementById('ping-button').addEventListener('click', function() {
+                executePingTest();
+            });
+            
+            // 工作台点击事件，用于放置线缆
+            document.getElementById('physical-connection').addEventListener('click', function(e) {
+                if (selectedTool && e.target.id === 'physical-connection' && selectedTool !== 'delete') {
+                    placeCable(e.clientX, e.clientY);
+                }
+            });
+            
+            // 右键菜单事件
+            document.addEventListener('contextmenu', function(e) {
+                if (selectedTool === 'delete') {
+                    e.preventDefault();
+                    // 查找点击的线缆端点
+                    const cableEnd = e.target.closest('.cable-end');
+                    if (cableEnd) {
+                        deleteCable(cableEnd);
+                    }
+                }
+            });
+            
+            // 提交按钮事件
+            document.getElementById('submit-hardware-cognition').addEventListener('click', function() {
+                submitHardwareCognition();
+            });
+            
+            document.getElementById('submit-network-planning').addEventListener('click', function() {
+                submitNetworkPlanning();
+            });
+            
+            document.getElementById('submit-verification').addEventListener('click', function() {
+                submitVerification();
+            });
+            
+            // 初始化硬件认知
+            initializeHardwareCognition();
+        }
+
+        // 自动放置线缆到工作台中央 - 修复版本
+        function autoPlaceCable(cableType) {
+            const physicalConnection = document.getElementById('physical-connection');
+            const workbenchRect = physicalConnection.getBoundingClientRect();
+            
+            // 计算工作台中央位置，确保线缆完全在工作台内
+            const centerX = workbenchRect.width / 2;
+            const centerY = workbenchRect.height / 2;
+            
+            // 确保线缆不会超出边界
+            const safeX = Math.max(50, Math.min(centerX, workbenchRect.width - 50));
+            const safeY = Math.max(0, Math.min(centerY, workbenchRect.height));
+            
+            // 模拟点击事件
+            const event = new MouseEvent('click', {
+                clientX: workbenchRect.left + safeX,
+                clientY: workbenchRect.top + safeY
+            });
+            
+            // 设置选中的工具类型
+            selectedTool = cableType === 'network' ? 'cable' : 'power-cable';
+            
+            // 放置线缆
+            placeCable(event.clientX, event.clientY);
+        }
+
+        // 提交硬件认知
+        function submitHardwareCognition() {
+            // 检查所有连接是否正确
+            const allCorrect = hardwareConnections.every(conn => conn.isCorrect) && 
+                              hardwareConnections.length === 5;
+            
+            if (allCorrect) {
+                document.getElementById('step1').classList.add('completed');
+                showStep(2);
+                alert('硬件认知完成！所有设备与描述连接正确。');
+            } else {
+                alert('请确保所有设备与正确的描述相连。');
+            }
+        }
+
+        // 提交网络规划
+        function submitNetworkPlanning() {
+            // 这里可以添加网络规划验证逻辑
+            document.getElementById('step2').classList.add('completed');
+            showStep(3);
+            alert('网络规划提交成功！');
+        }
+
+        // 提交验证结果
+        function submitVerification() {
+            // 检查是否完成所有测试
+            const pingSuccessful = document.getElementById('terminal').textContent.includes('丢失 = 0');
+            
+            if (pingSuccessful && powerOn) {
+                document.getElementById('step4').classList.add('completed');
+                document.getElementById('completion-message').style.display = 'block';
+                document.getElementById('progress').style.width = '100%';
+                alert('连接验证完成！所有测试通过。');
+            } else {
+                alert('请确保所有设备正确连接并完成Ping测试。');
+            }
+        }
+
+        // 选择工具
+        function selectTool(tool) {
+            selectedTool = tool;
+            deleteMode = (tool === 'delete');
+            
+            // 更新UI
+            document.querySelectorAll('.tool').forEach(t => t.classList.remove('selected'));
+            if (tool === 'cable') {
+                document.getElementById('cable-tool').classList.add('selected');
+            } else if (tool === 'power-cable') {
+                document.getElementById('power-cable-tool').classList.add('selected');
+            } else if (tool === 'delete') {
+                document.getElementById('delete-tool').classList.add('selected');
+                
+                // 显示删除提示
+                showDeleteHint();
+            }
+        }
+
+        // 显示删除提示
+        function showDeleteHint() {
+            const workbench = document.getElementById('workbench');
+            
+            // 创建或更新删除提示
+            let hint = document.getElementById('delete-hint');
+            if (!hint) {
+                hint = document.createElement('div');
+                hint.id = 'delete-hint';
+                hint.className = 'delete-hint';
+                hint.textContent = '右键点击线缆端点可删除线缆';
+                workbench.appendChild(hint);
+            }
+            
+            // 显示提示
+            hint.style.opacity = '1';
+            hint.style.left = '10px';
+            hint.style.top = '10px';
+            
+            // 3秒后隐藏提示
+            setTimeout(() => {
+                hint.style.opacity = '0';
+            }, 3000);
+        }
+
+        // 放置线缆 - 修复版本
+        function placeCable(x, y) {
+            if (!selectedTool) return;
+            
+            const physicalConnection = document.getElementById('physical-connection');
+            const workbenchRect = physicalConnection.getBoundingClientRect();
+            
+            // 创建线缆
+            const cableId = `cable-${Date.now()}`;
+            const cableType = selectedTool === 'cable' ? 'network' : 'power';
+            
+            // 计算相对于工作台的位置
+            const relativeX = x - workbenchRect.left;
+            const relativeY = y - workbenchRect.top;
+            
+            // 确保线缆不会超出工作台边界
+            const safeX = Math.max(50, Math.min(relativeX, workbenchRect.width - 50));
+            const safeY = Math.max(0, Math.min(relativeY, workbenchRect.height));
+            
+            // 创建线缆主体
+            const cableElement = document.createElement('div');
+            cableElement.id = cableId;
+            cableElement.className = `cable ${cableType}`;
+            
+            // 创建线缆端点
+            const end1 = document.createElement('div');
+            end1.className = `cable-end ${cableType}`;
+            end1.id = `${cableId}-end1`;
+            end1.style.left = (safeX - 50) + 'px';
+            end1.style.top = safeY + 'px';
+            makeDraggableCableEnd(end1, cableId, 1);
+            
+            const end2 = document.createElement('div');
+            end2.className = `cable-end ${cableType}`;
+            end2.id = `${cableId}-end2`;
+            end2.style.left = (safeX + 50) + 'px';
+            end2.style.top = safeY + 'px';
+            makeDraggableCableEnd(end2, cableId, 2);
+            
+            // 添加到工作台
+            physicalConnection.appendChild(cableElement);
+            physicalConnection.appendChild(end1);
+            physicalConnection.appendChild(end2);
+            
+            // 保存线缆数据
+            const cable = {
+                id: cableId,
+                type: cableType,
+                element: cableElement,
+                end1: end1,
+                end2: end2,
+                device1: null,
+                port1: null,
+                device2: null,
+                port2: null
+            };
+            
+            cables.push(cable);
+            currentCable = cable;
+            
+            // 更新线缆显示
+            updateCable(cable);
+        }
+
+        // 使线缆端点可拖动 - 修复版本
+        function makeDraggableCableEnd(element, cableId, endNumber) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            let isDragging = false;
+            
+            element.onmousedown = dragMouseDown;
+            
+            function dragMouseDown(e) {
+                if (deleteMode) return;
+                
+                e = e || window.event;
+                e.preventDefault();
+                
+                // 获取鼠标初始位置
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                
+                // 设置当前拖动的端点
+                draggingCableEnd = { element, cableId, endNumber };
+                isDragging = true;
+                
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+                
+                // 添加拖动类
+                element.classList.add('dragging');
+            }
+            
+            function elementDrag(e) {
+                if (!isDragging) return;
+                
+                e = e || window.event;
+                e.preventDefault();
+                
+                // 计算新位置
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                
+                // 设置元素新位置
+                const physicalConnection = document.getElementById('physical-connection');
+                const workbenchRect = physicalConnection.getBoundingClientRect();
+                
+                const newLeft = element.offsetLeft - pos1;
+                const newTop = element.offsetTop - pos2;
+                
+                // 限制在工作台范围内
+                if (newLeft >= 0 && newLeft <= physicalConnection.offsetWidth && 
+                    newTop >= 0 && newTop <= physicalConnection.offsetHeight) {
+                    element.style.left = newLeft + "px";
+                    element.style.top = newTop + "px";
+                }
+                
+                // 更新线缆显示
+                const cable = cables.find(c => c.id === cableId);
+                if (cable) {
+                    updateCable(cable);
+                }
+                
+                // 检查是否接近端口
+                checkPortProximity(element, cableId, endNumber);
+            }
+            
+            function closeDragElement() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+                isDragging = false;
+                
+                // 移除拖动类
+                if (element) {
+                    element.classList.remove('dragging');
+                }
+                
+                // 尝试连接端口
+                if (draggingCableEnd) {
+                    connectCableEnd(draggingCableEnd.element, draggingCableEnd.cableId, draggingCableEnd.endNumber);
+                    draggingCableEnd = null;
+                }
+            }
+        }
+
+        // 检查线缆端点是否接近端口
+        function checkPortProximity(cableEnd, cableId, endNumber) {
+            const cable = cables.find(c => c.id === cableId);
+            if (!cable) return;
+            
+            const cableEndRect = cableEnd.getBoundingClientRect();
+            const cableEndX = cableEndRect.left + cableEndRect.width / 2;
+            const cableEndY = cableEndRect.top + cableEndRect.height / 2;
+            
+            // 检查所有设备端口
+            let closestPort = null;
+            let minDistance = 30; // 连接阈值
+            
+            devices.forEach(device => {
+                const deviceElement = document.getElementById(device.id);
+                if (!deviceElement) return;
+                
+                device.ports.forEach(port => {
+                    const portElement = deviceElement.querySelector(`[data-port="${port.id}"]`);
+                    if (!portElement) return;
+                    
+                    const portRect = portElement.getBoundingClientRect();
+                    const portX = portRect.left + portRect.width / 2;
+                    const portY = portRect.top + portRect.height / 2;
+                    
+                    const distance = Math.sqrt(Math.pow(portX - cableEndX, 2) + Math.pow(portY - cableEndY, 2));
+                    
+                    if (distance < minDistance && port.type === cable.type) {
+                        minDistance = distance;
+                        closestPort = { device: device.id, port: port.id, element: portElement };
+                    }
+                });
+            });
+            
+            // 高亮最近的端口
+            document.querySelectorAll('.port').forEach(port => port.classList.remove('highlight'));
+            if (closestPort) {
+                closestPort.element.classList.add('highlight');
+            }
+        }
+
+        // 连接线缆端点到端口
+        function connectCableEnd(cableEnd, cableId, endNumber) {
+            const cable = cables.find(c => c.id === cableId);
+            if (!cable) return;
+            
+            const cableEndRect = cableEnd.getBoundingClientRect();
+            const cableEndX = cableEndRect.left + cableEndRect.width / 2;
+            const cableEndY = cableEndRect.top + cableEndRect.height / 2;
+            
+            // 查找最近的端口
+            let closestPort = null;
+            let minDistance = 30; // 连接阈值
+            
+            devices.forEach(device => {
+                const deviceElement = document.getElementById(device.id);
+                if (!deviceElement) return;
+                
+                device.ports.forEach(port => {
+                    const portElement = deviceElement.querySelector(`[data-port="${port.id}"]`);
+                    if (!portElement) return;
+                    
+                    const portRect = portElement.getBoundingClientRect();
+                    const portX = portRect.left + portRect.width / 2;
+                    const portY = portRect.top + portRect.height / 2;
+                    
+                    const distance = Math.sqrt(Math.pow(portX - cableEndX, 2) + Math.pow(portY - cableEndY, 2));
+                    
+                    if (distance < minDistance && port.type === cable.type) {
+                        minDistance = distance;
+                        closestPort = { device: device.id, port: port.id, element: portElement };
+                    }
+                });
+            });
+            
+            // 如果找到端口，连接线缆
+            if (closestPort) {
+                const physicalConnection = document.getElementById('physical-connection');
+                const workbenchRect = physicalConnection.getBoundingClientRect();
+                const portRect = closestPort.element.getBoundingClientRect();
+                
+                // 设置线缆端点位置
+                cableEnd.style.left = (portRect.left - workbenchRect.left - 6) + 'px';
+                cableEnd.style.top = (portRect.top - workbenchRect.top - 3) + 'px';
+                cableEnd.classList.add('connected');
+                closestPort.element.classList.add('connected');
+                
+                // 保存连接信息
+                if (endNumber === 1) {
+                    cable.device1 = closestPort.device;
+                    cable.port1 = closestPort.port;
+                } else {
+                    cable.device2 = closestPort.device;
+                    cable.port2 = closestPort.port;
+                }
+                
+                // 更新设备连接状态
+                updateDeviceConnections(cable);
+                
+                // 更新线缆显示
+                updateCable(cable);
+                
+                // 更新连接状态显示
+                updateConnectionStatus();
+            }
+            
+            // 移除所有高亮
+            document.querySelectorAll('.port').forEach(port => port.classList.remove('highlight'));
+        }
+
+        // 更新线缆显示 - 修复版本
+        function updateCable(cable) {
+            const physicalConnection = document.getElementById('physical-connection');
+            const workbenchRect = physicalConnection.getBoundingClientRect();
+            
+            const end1Rect = cable.end1.getBoundingClientRect();
+            const end2Rect = cable.end2.getBoundingClientRect();
+            
+            // 计算端点中心位置
+            const startX = end1Rect.left + end1Rect.width / 2 - workbenchRect.left;
+            const startY = end1Rect.top + end1Rect.height / 2 - workbenchRect.top;
+            const endX = end2Rect.left + end2Rect.width / 2 - workbenchRect.left;
+            const endY = end2Rect.top + end2Rect.height / 2 - workbenchRect.top;
+            
+            // 计算线缆长度和角度
+            const length = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+            const angle = Math.atan2(endY - startY, endX - startX);
+            
+            // 更新线缆位置和角度
+            cable.element.style.left = startX + 'px';
+            cable.element.style.top = startY + 'px';
+            cable.element.style.width = length + 'px';
+            cable.element.style.transform = `rotate(${angle}rad)`;
+            cable.element.style.transformOrigin = '0 0';
+            
+            // 确保端点与线缆连接 - 修复版本
+            // 只在端点没有被拖动时更新端点位置
+            if (!cable.end1.classList.contains('dragging')) {
+                updateCableEndPosition(cable.end1, startX, startY, angle, 0);
+            }
+            if (!cable.end2.classList.contains('dragging')) {
+                updateCableEndPosition(cable.end2, startX, startY, angle, length);
+            }
+        }
+
+        // 更新线缆端点位置
+        function updateCableEndPosition(cableEnd, startX, startY, angle, distance) {
+            const physicalConnection = document.getElementById('physical-connection');
+            
+            // 计算端点的位置
+            const x = startX + Math.cos(angle) * distance;
+            const y = startY + Math.sin(angle) * distance;
+            
+            // 设置端点位置
+            cableEnd.style.left = (x - 6) + 'px';
+            cableEnd.style.top = (y - 6) + 'px';
+        }
+
+        // 使设备可拖动
+        function makeDraggable(element) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            
+            element.onmousedown = dragMouseDown;
+            
+            function dragMouseDown(e) {
+                e = e || window.event;
+                e.preventDefault();
+                // 获取鼠标初始位置
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+            }
+            
+            function elementDrag(e) {
+                e = e || window.event;
+                e.preventDefault();
+                // 计算新位置
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                // 设置元素新位置
+                element.style.top = (element.offsetTop - pos2) + "px";
+                element.style.left = (element.offsetLeft - pos1) + "px";
+                
+                // 更新连接到该设备的所有线缆
+                updateCablesConnectedToDevice(element.id);
+            }
+            
+            function closeDragElement() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+            }
+        }
+
+        // 更新连接到特定设备的所有线缆
+        function updateCablesConnectedToDevice(deviceId) {
+            cables.forEach(cable => {
+                // 检查线缆是否连接到这个设备
+                if (cable.device1 === deviceId || cable.device2 === deviceId) {
+                    // 更新连接到该设备的线缆端点位置
+                    if (cable.device1 === deviceId) {
+                        updateCableEndPositionFromPort(cable.end1, deviceId, cable.port1);
+                    }
+                    if (cable.device2 === deviceId) {
+                        updateCableEndPositionFromPort(cable.end2, deviceId, cable.port2);
+                    }
+                    // 更新线缆显示
+                    updateCable(cable);
+                }
+            });
+        }
+
+        // 更新线缆端点位置
+        function updateCableEndPositionFromPort(cableEnd, deviceId, portId) {
+            const physicalConnection = document.getElementById('physical-connection');
+            const workbenchRect = physicalConnection.getBoundingClientRect();
+            
+            // 找到对应的设备端口
+            const deviceElement = document.getElementById(deviceId);
+            if (!deviceElement) return;
+            
+            const portElement = deviceElement.querySelector(`[data-port="${portId}"]`);
+            if (!portElement) return;
+            
+            const portRect = portElement.getBoundingClientRect();
+            
+            // 更新线缆端点位置
+            cableEnd.style.left = (portRect.left - workbenchRect.left - 6) + 'px';
+            cableEnd.style.top = (portRect.top - workbenchRect.top - 3) + 'px';
+        }
+
+        // 删除线缆
+        function deleteCable(cableEnd) {
+            // 找到对应的线缆
+            const cableId = cableEnd.id.split('-end')[0];
+            const cableIndex = cables.findIndex(c => c.id === cableId);
+            
+            if (cableIndex !== -1) {
+                const cable = cables[cableIndex];
+                
+                // 从设备连接状态中移除
+                removeCableFromConnections(cable);
+                
+                // 从DOM中移除线缆元素
+                cable.element.remove();
+                cable.end1.remove();
+                cable.end2.remove();
+                
+                // 从数组中移除线缆
+                cables.splice(cableIndex, 1);
+                
+                // 重置端口连接状态
+                resetPortConnections(cable);
+                
+                // 更新连接状态显示
+                updateConnectionStatus();
+            }
+        }
+
+        // 从连接状态中移除线缆
+        function removeCableFromConnections(cable) {
+            if (cable.device1 && cable.port1) {
+                if (cable.type === 'network') {
+                    connectedDevices[cable.device1].network = null;
+                } else if (cable.type === 'power') {
+                    connectedDevices[cable.device1].power = null;
+                }
+            }
+            
+            if (cable.device2 && cable.port2) {
+                if (cable.type === 'network') {
+                    connectedDevices[cable.device2].network = null;
+                } else if (cable.type === 'power') {
+                    if (Array.isArray(connectedDevices[cable.device2].power)) {
+                        const index = connectedDevices[cable.device2].power.indexOf(cable.device1);
+                        if (index !== -1) {
+                            connectedDevices[cable.device2].power.splice(index, 1);
+                        }
+                    } else {
+                        connectedDevices[cable.device2].power = null;
+                    }
+                }
+            }
+        }
+
+        // 重置端口连接状态
+        function resetPortConnections(cable) {
+            if (cable.device1 && cable.port1) {
+                const deviceElement = document.getElementById(cable.device1);
+                if (deviceElement) {
+                    const portElement = deviceElement.querySelector(`[data-port="${cable.port1}"]`);
+                    if (portElement) {
+                        portElement.classList.remove('connected');
+                    }
+                }
+            }
+            
+            if (cable.device2 && cable.port2) {
+                const deviceElement = document.getElementById(cable.device2);
+                if (deviceElement) {
+                    const portElement = deviceElement.querySelector(`[data-port="${cable.port2}"]`);
+                    if (portElement) {
+                        portElement.classList.remove('connected');
+                    }
+                }
+            }
+        }
+
+        // 更新设备连接状态
+        function updateDeviceConnections(cable) {
+            if (cable.device1 && cable.port1) {
+                if (cable.type === 'network') {
+                    connectedDevices[cable.device1].network = cable.device2;
+                } else if (cable.type === 'power') {
+                    connectedDevices[cable.device1].power = cable.device2;
+                }
+            }
+            
+            if (cable.device2 && cable.port2) {
+                if (cable.type === 'network') {
+                    connectedDevices[cable.device2].network = cable.device1;
+                } else if (cable.type === 'power') {
+                    if (Array.isArray(connectedDevices[cable.device2].power)) {
+                        connectedDevices[cable.device2].power.push(cable.device1);
+                    } else {
+                        connectedDevices[cable.device2].power = cable.device1;
+                    }
+                }
+            }
+            
+            // 交换机特殊处理
+            if (cable.device1 === 'switch' && cable.port1 && cable.port1.startsWith('port')) {
+                if (!Array.isArray(connectedDevices[cable.device1].network)) {
+                    connectedDevices[cable.device1].network = [];
+                }
+                if (cable.device2 && !connectedDevices[cable.device1].network.includes(cable.device2)) {
+                    connectedDevices[cable.device1].network.push(cable.device2);
+                }
+            }
+            
+            if (cable.device2 === 'switch' && cable.port2 && cable.port2.startsWith('port')) {
+                if (!Array.isArray(connectedDevices[cable.device2].network)) {
+                    connectedDevices[cable.device2].network = [];
+                }
+                if (cable.device1 && !connectedDevices[cable.device2].network.includes(cable.device1)) {
+                    connectedDevices[cable.device2].network.push(cable.device1);
+                }
+            }
+        }
+
+        // 更新连接状态显示
+        function updateConnectionStatus() {
+            const statusElement = document.getElementById('connection-status');
+            
+            const networkConnections = [
+                { device: 'pc', connected: connectedDevices.pc.network === 'switch', name: 'PC网络连接' },
+                { device: 'plc1', connected: connectedDevices.plc1.network === 'switch', name: 'PLC-1网络连接' },
+                { device: 'plc2', connected: connectedDevices.plc2.network === 'switch', name: 'PLC-2网络连接' },
+                { device: 'plc1-power', connected: connectedDevices.plc1.power === 'power-supply', name: 'PLC-1电源连接' },
+                { device: 'plc2-power', connected: connectedDevices.plc2.power === 'power-supply', name: 'PLC-2电源连接' },
+                { device: 'switch-power', connected: connectedDevices.switch.power === 'power-supply', name: '交换机电源连接' }
+            ];
+            
+            let statusHTML = '';
+            networkConnections.forEach(conn => {
+                const status = conn.connected ? '已连接' : '未连接';
+                const color = conn.connected ? '#4caf50' : '#ff6b6b';
+                statusHTML += `<p style="color: ${color}">${conn.name}: ${status}</p>`;
+            });
+            
+            statusElement.innerHTML = statusHTML;
+        }
+
+        // 切换电源状态
+        function togglePower() {
+            const powerSwitch = document.getElementById('power-switch');
+            const powerStatus = document.getElementById('power-status');
+            
+            powerOn = !powerOn;
+            
+            if (powerOn) {
+                powerSwitch.classList.add('on');
+                powerStatus.textContent = '开启';
+                powerStatus.style.color = '#4ecdc4';
+                
+                // 检查是否所有设备都已连接电源
+                checkPowerConnections();
+            } else {
+                powerSwitch.classList.remove('on');
+                powerStatus.textContent = '关闭';
+                powerStatus.style.color = '#333';
+            }
+        }
+
+        // 检查电源连接
+        function checkPowerConnections() {
+            const plc1Powered = connectedDevices.plc1.power === 'power-supply';
+            const plc2Powered = connectedDevices.plc2.power === 'power-supply';
+            const switchPowered = connectedDevices.switch.power === 'power-supply';
+            
+            if (plc1Powered && plc2Powered && switchPowered) {
+                document.getElementById('terminal').innerHTML += 
+                    '<div class="terminal-line" style="color: #4ecdc4;">所有设备电源连接正常，系统已上电。</div>';
+            } else {
+                document.getElementById('terminal').innerHTML += 
+                    '<div class="terminal-line" style="color: #ff6b6b;">警告：部分设备电源连接异常！</div>';
+            }
+        }
+
+        // 应用IP配置
+        function applyIPConfig() {
+            const pcIP = document.getElementById('pc-ip').value;
+            const plc1IP = document.getElementById('plc1-ip').value;
+            const plc2IP = document.getElementById('plc2-ip').value;
+            
+            document.getElementById('terminal').innerHTML += 
+                `<div class="terminal-line">IP配置已应用:</div>
+                 <div class="terminal-line">PC: ${pcIP}</div>
+                 <div class="terminal-line">PLC-1: ${plc1IP}</div>
+                 <div class="terminal-line">PLC-2: ${plc2IP}</div>`;
+        }
+
+        // 执行Ping测试 - 修复逻辑
+        function executePingTest() {
+            const targetIP = document.getElementById('ping-target').value;
+            const terminal = document.getElementById('terminal');
+            
+            terminal.innerHTML += `<div class="terminal-line">正在 Ping ${targetIP} ...</div>`;
+            
+            // 检查网络连接状态
+            const networkConnected = isNetworkConnected();
+            
+            // 模拟Ping测试结果
+            setTimeout(() => {
+                if (networkConnected && powerOn) {
+                    // 根据目标IP显示不同的结果
+                    if (targetIP === '192.168.0.1' && connectedDevices.plc1.network === 'switch') {
+                        terminal.innerHTML += 
+                            `<div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line" style="color: #4ecdc4;">${targetIP} 的 Ping 统计信息:</div>
+                             <div class="terminal-line" style="color: #4ecdc4;">    数据包: 已发送 = 4，已接收 = 4，丢失 = 0 (0% 丢失)</div>`;
+                    } else if (targetIP === '192.168.0.2' && connectedDevices.plc2.network === 'switch') {
+                        terminal.innerHTML += 
+                            `<div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line">来自 ${targetIP} 的回复: 字节=32 时间=1ms TTL=64</div>
+                             <div class="terminal-line" style="color: #4ecdc4;">${targetIP} 的 Ping 统计信息:</div>
+                             <div class="terminal-line" style="color: #4ecdc4;">    数据包: 已发送 = 4，已接收 = 4，丢失 = 0 (0% 丢失)</div>`;
+                    } else {
+                        terminal.innerHTML += 
+                            `<div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                             <div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                             <div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                             <div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                             <div class="terminal-line" style="color: #ff6b6b;">${targetIP} 的 Ping 统计信息:</div>
+                             <div class="terminal-line" style="color: #ff6b6b;">    数据包: 已发送 = 4，已接收 = 0，丢失 = 4 (100% 丢失)</div>`;
+                    }
+                } else {
+                    terminal.innerHTML += 
+                        `<div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                         <div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                         <div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                         <div class="terminal-line" style="color: #ff6b6b;">请求超时。</div>
+                         <div class="terminal-line" style="color: #ff6b6b;">${targetIP} 的 Ping 统计信息:</div>
+                         <div class="terminal-line" style="color: #ff6b6b;">    数据包: 已发送 = 4，已接收 = 0，丢失 = 4 (100% 丢失)</div>`;
+                }
+            }, 1000);
+        }
+
+        // 检查网络连接状态
+        function isNetworkConnected() {
+            const pcConnected = connectedDevices.pc.network === 'switch';
+            const plc1Connected = connectedDevices.plc1.network === 'switch';
+            const plc2Connected = connectedDevices.plc2.network === 'switch';
+            const switchConnected = Array.isArray(connectedDevices.switch.network) && 
+                                  connectedDevices.switch.network.length >= 3;
+            
+            return pcConnected && plc1Connected && plc2Connected && switchConnected;
+        }
+
+        // 更新进度
+        function updateProgress() {
+            const progress = document.getElementById('progress');
+            progress.style.width = (currentStep * 25) + '%';
+        }
+    </script>
+</body>
+</html>
